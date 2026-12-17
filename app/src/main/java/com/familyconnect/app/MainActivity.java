@@ -9,7 +9,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.EditText;
 import android.widget.Button;
-import android.widget.Toast;
+import android.text.InputType;
+import android.view.View;
 
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -17,97 +18,108 @@ public class MainActivity extends Activity {
 
     private FirebaseAuth auth;
     private EditText emailInput, passwordInput;
-    private TextView title, switchText;
-    private Button actionButton;
-    private boolean isRegister = false;
+    private TextView message;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         auth = FirebaseAuth.getInstance();
-        showScreen();
-    }
 
-    private void showScreen() {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setGravity(Gravity.CENTER);
-        layout.setPadding(35, 35, 35, 35);
+        layout.setPadding(30, 30, 30, 30);
         layout.setBackgroundColor(Color.WHITE);
 
-        title = new TextView(this);
+        TextView title = new TextView(this);
         title.setText("Family Connect");
         title.setTextSize(28);
         title.setTextColor(Color.BLUE);
         title.setGravity(Gravity.CENTER);
-        layout.addView(title);
 
         emailInput = new EditText(this);
-        emailInput.setHint("अपना Email लिखें");
-        emailInput.setInputType(33);
-        layout.addView(emailInput);
+        emailInput.setHint("Email");
+        emailInput.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
 
         passwordInput = new EditText(this);
-        passwordInput.setHint("Password लिखें");
-        passwordInput.setInputType(129);
+        passwordInput.setHint("Password");
+        passwordInput.setInputType(
+            InputType.TYPE_CLASS_TEXT |
+            InputType.TYPE_TEXT_VARIATION_PASSWORD
+        );
+
+        Button registerButton = new Button(this);
+        registerButton.setText("Register");
+
+        Button loginButton = new Button(this);
+        loginButton.setText("Login");
+
+        Button logoutButton = new Button(this);
+        logoutButton.setText("Logout");
+
+        message = new TextView(this);
+        message.setTextSize(16);
+        message.setTextColor(Color.BLACK);
+        message.setGravity(Gravity.CENTER);
+
+        layout.addView(title);
+        layout.addView(emailInput);
         layout.addView(passwordInput);
+        layout.addView(registerButton);
+        layout.addView(loginButton);
+        layout.addView(logoutButton);
+        layout.addView(message);
 
-        actionButton = new Button(this);
-        actionButton.setText("Register करें");
-        layout.addView(actionButton);
+        setContentView(layout);
 
-        switchText = new TextView(this);
-        switchText.setText("पहले से अकाउंट है? Login करें");
-        switchText.setTextSize(16);
-        switchText.setTextColor(Color.BLUE);
-        switchText.setGravity(Gravity.CENTER);
-        switchText.setPadding(0, 25, 0, 0);
-        layout.addView(switchText);
+        registerButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String email = emailInput.getText().toString().trim();
+                String password = passwordInput.getText().toString();
 
-        actionButton.setOnClickListener(v -> {
-            String email = emailInput.getText().toString().trim();
-            String password = passwordInput.getText().toString();
+                if (email.isEmpty() || password.length() < 6) {
+                    message.setText("Enter email and password (minimum 6 characters).");
+                    return;
+                }
 
-            if (email.isEmpty() || password.isEmpty()) {
-                Toast.makeText(this, "Email और Password भरें", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            if (password.length() < 6) {
-                Toast.makeText(this, "Password कम से कम 6 अक्षर का होना चाहिए", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            if (isRegister) {
-                auth.signInWithEmailAndPassword(email, password)
-                    .addOnCompleteListener(task -> {
-                        if (task.isSuccessful()) {
-                            Toast.makeText(this, "Login सफल हुआ", Toast.LENGTH_LONG).show();
-                        } else {
-                            Toast.makeText(this, "Login नहीं हुआ: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
-                        }
-                    });
-            } else {
                 auth.createUserWithEmailAndPassword(email, password)
                     .addOnCompleteListener(task -> {
                         if (task.isSuccessful()) {
-                            Toast.makeText(this, "Registration सफल हुआ", Toast.LENGTH_LONG).show();
+                            message.setText("Registration successful!");
                         } else {
-                            Toast.makeText(this, "Registration नहीं हुआ: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                            message.setText("Error: " +
+                                task.getException().getMessage());
                         }
                     });
             }
         });
 
-        switchText.setOnClickListener(v -> {
-            isRegister = !isRegister;
-            actionButton.setText(isRegister ? "Login करें" : "Register करें");
-            switchText.setText(isRegister ?
-                "नया अकाउंट बनाना है? Register करें" :
-                "पहले से अकाउंट है? Login करें");
+        loginButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String email = emailInput.getText().toString().trim();
+                String password = passwordInput.getText().toString();
+
+                auth.signInWithEmailAndPassword(email, password)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            message.setText("Login successful!");
+                        } else {
+                            message.setText("Login failed: " +
+                                task.getException().getMessage());
+                        }
+                    });
+            }
         });
 
-        setContentView(layout);
+        logoutButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                auth.signOut();
+                message.setText("Logged out successfully.");
+            }
+        });
     }
 }
